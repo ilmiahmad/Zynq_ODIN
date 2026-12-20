@@ -3,26 +3,23 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,calc}
 \pagestyle{empty}
-\definecolor{ink}{HTML}{172F48}
-\definecolor{sea}{HTML}{006B67}
-\definecolor{rust}{HTML}{A3421B}
-\definecolor{cloud}{HTML}{EDF3F8}
 \begin{document}
 \noindent\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},
-  every node/.style={font=\sffamily\small,text=ink},
-  block/.style={draw=ink!55,fill=white,rounded corners=3pt,line width=.7pt,
+  every node/.style={font=\sffamily\small,text=black},
+  block/.style={draw=black,fill=white,rounded corners=3pt,line width=.7pt,
                 minimum height=1.12cm,minimum width=#1,align=center},
-  flow/.style={line width=1pt,draw=sea,-{Latex[length=2.2mm]}},
+  flow/.style={line width=1pt,draw=black,-{Latex[length=2.2mm]}},
   both/.style={flow,{Latex[length=2.2mm]}-{Latex[length=2.2mm]}},
-  ctrl/.style={flow,draw=ink,dashed},
+  ctrl/.style={flow,dashed},
+  feedback/.style={flow,densely dotted,line cap=round},
   label/.style={font=\sffamily\footnotesize,fill=white,inner sep=2pt},
   group/.style={anchor=west,font=\sffamily\bfseries\footnotesize}]
-\fill[ink,rounded corners=5pt] (.3,-.3) rectangle (18.7,-2.3);
-\node[group,text=white] at (.55,-.72) {PROCESSING SYSTEM};
-\node[align=center,text=white] (cpu) at (3.5,-1.58) {\textbf{Cortex-A53 / Ubuntu}\\\texttt{/dev/odin} driver};
-\node[align=center,text=white] (ddr) at (15.55,-1.58) {\textbf{DDR4 / coherent buffer}\\32 KiB input + 32 KiB output};
-\draw[both,white] (cpu) -- node[above,text=white] {CPU copies} (ddr);
-\fill[cloud,rounded corners=5pt] (.3,-3.26) rectangle (18.7,-12.7);
+\draw[line width=1pt,rounded corners=5pt] (.3,-.3) rectangle (18.7,-2.3);
+\node[group] at (.55,-.72) {PROCESSING SYSTEM};
+\node[align=center] (cpu) at (3.5,-1.58) {\textbf{Cortex-A53 / Ubuntu}\\\texttt{/dev/odin} driver};
+\node[align=center] (ddr) at (15.55,-1.58) {\textbf{DDR4 / coherent buffer}\\32 KiB input + 32 KiB output};
+\draw[both] (cpu) -- node[above] {CPU copies} (ddr);
+\draw[line width=1pt,rounded corners=5pt] (.3,-3.26) rectangle (18.7,-12.7);
 \node[font=\sffamily\bfseries\footnotesize] at (9.5,-3.65) {PROGRAMMABLE LOGIC \quad / \quad 150 MHz};
 \node[block=4.8cm] (reg) at (3.5,-4.98) {\textbf{AXI4-Lite registers}\\\texttt{0xA0000000} / 64 KiB};
 \node[block=4.8cm] (seq) at (9.5,-4.98) {\textbf{Job sequencer}\\Load, execute, store};
@@ -42,16 +39,16 @@
 \node[block=4.8cm] (in) at (9.5,-9.05) {\textbf{Event FIFO}\\16 commands};
 \node[block=4.8cm] (out) at (15.55,-9.05) {\textbf{Spike FIFO}\\16 neuron IDs};
 \node[block=4.8cm] (fb) at (3.5,-9.05) {\textbf{Feedback FIFO}\\128 source IDs};
-\node[block=16.85cm,fill=sea,draw=sea,text=white] (lif) at (9.52,-10.98) {\textbf{Event scheduler and one time-multiplexed LIF datapath}\\256 neurons $\cdot$ 12-bit membrane state $\cdot$ signed 4-bit weights};
+\node[block=16.85cm,line width=1.2pt] (lif) at (9.52,-10.98) {\textbf{Event scheduler and one time-multiplexed LIF datapath}\\256 neurons $\cdot$ 12-bit membrane state $\cdot$ signed 4-bit weights};
 \draw[flow] (port) -- (in);
 \draw[flow] (in.south) -- (9.5,-10.41);
 \draw[flow] (15.55,-10.41) -- (out.south);
 \draw[flow] (out.west) -- (12.52,-9.05) -- (12.52,-8.02) -| (11.45,-7.64);
 \draw[both] (ram.west) -- (.72,-7.07) |- (lif.west);
-\draw[flow,draw=rust] (2,-10.41) -- (2,-9.62);
-\draw[flow,draw=rust] (5,-9.62) -- (5,-10.41);
+\draw[feedback] (2,-10.41) -- (2,-9.62);
+\draw[feedback] (5,-9.62) -- (5,-10.41);
 \draw[ctrl] (1.2,-12.12) -- ++(.9,0) node[right] {Control};
 \draw[flow] (5.3,-12.12) -- ++(.9,0) node[right] {Data};
-\draw[flow,draw=rust] (9.2,-12.12) -- ++(.9,0) node[right] {Closed-loop feedback};
+\draw[feedback] (9.2,-12.12) -- ++(.9,0) node[right] {Closed-loop feedback};
 \end{tikzpicture}\null
 \end{document}
