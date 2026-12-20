@@ -1,0 +1,35 @@
+/dts-v1/;
+/plugin/;
+
+&fpga_full {
+    firmware-name = "odin.bit.bin";
+    resets = <&zynqmp_reset 116>;
+
+    // PL0_REF feeds the 12/8 MMCM, not the 150 MHz fabric directly.
+    clocking0 {
+        #clock-cells = <0>;
+        compatible = "xlnx,fclk";
+        clock-output-names = "fabric_clk";
+        assigned-clocks = <&zynqmp_clk 71>;
+        assigned-clock-rates = <100000000>;
+        clocks = <&zynqmp_clk 71>;
+    };
+    afi0 {
+        compatible = "xlnx,afi-fpga";
+        config-afi = <0 0  1 0  2 0  3 0  4 0  5 0  6 0  7 0
+                      8 0  9 0  10 0  11 0  12 0  13 0  14 0xa00  15 0>;
+        resets = <&zynqmp_reset 116>, <&zynqmp_reset 117>,
+                 <&zynqmp_reset 118>, <&zynqmp_reset 119>;
+    };
+};
+
+&amba {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    odin@a0000000 {
+        compatible = "tinyodin,kv260-v3";
+        reg = <0 0xa0000000 0 0x10000>;
+        clocks = <&zynqmp_clk 71>;
+        status = "okay";
+    };
+};

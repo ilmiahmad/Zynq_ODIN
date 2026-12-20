@@ -1,0 +1,5 @@
+package:
+  name: odin
+
+dependencies:
+  idma: { git: "https://github.com/pulp-platform/iDMA.git", rev: 835353f842355fbfb6a4b47ba2a438a5ffbdb995 }

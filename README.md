@@ -14,6 +14,10 @@ Upon usage of the HDL source code of tinyODIN, please cite the associated ODIN p
 > [C. Frenkel, M. Lefebvre, J.-D. Legat and D. Bol, "A 0.086-mm² 12.7-pJ/SOP 64k-Synapse 256-Neuron Online-Learning Digital Spiking Neuromorphic Processor in 28-nm CMOS," *IEEE Transactions on Biomedical Circuits and Systems*, vol. 13, no. 1, pp. 145-158, 2019.]
 
 
+## Kria KV260
+
+See the [KV260 build and Ubuntu bring-up guide](fpga/README.md). Run `make setup-idma` once, then `make lint idma-smoke`. The accelerator uses PULP iDMA on HP0 for DDR transfers, AXI4-Lite for control and synchronous FIFOs for events. The original SPI/AER design remains a simulation reference only.
+
 ## Documentation
 
 Documentation on the contents, usage and features of the tinyODIN HDL source code can be found in the [doc folder](doc/).

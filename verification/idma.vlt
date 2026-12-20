@@ -1,0 +1,15 @@
+`verilator_config
+lint_off -rule WIDTHEXPAND -file "*/.bender/*"
+lint_off -rule WIDTHTRUNC -file "*/.bender/*"
+// Packed passthrough FIFO combines independent valid and ready paths.
+lint_off -rule UNOPTFLAT -file "*/.bender/*/cc_passthrough_stream_fifo.sv"
+// Additional packed ready/valid paths exposed by cocotb --public-flat-rw.
+lint_off -rule UNOPTFLAT -file "*/.bender/*/cc_fifo.sv"
+lint_off -rule UNOPTFLAT -file "*/.bender/*/idma_axi_read.sv"
+lint_off -rule UNOPTFLAT -file "*/.bender/*/idma_axi_write.sv"
+lint_off -rule UNOPTFLAT -file "*/.bender/*/idma_legalizer_rw_axi.sv"
+lint_off -rule UNUSEDPARAM -file "*/.bender/*"
+lint_off -rule UNUSEDSIGNAL -file "*/.bender/*"
+lint_off -rule PINCONNECTEMPTY -file "*/.bender/*"
+// Upstream common_cells uses asynchronous assertion, SLAM-VX uses synchronous reset.
+lint_off -rule SYNCASYNCNET -file "*rtl/slam_vx_top.sv"

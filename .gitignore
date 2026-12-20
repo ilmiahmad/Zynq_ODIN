@@ -1,0 +1,6 @@
+/build/
+/.Xil/
+/vivado*.jou
+/vivado*.log
+/clockInfo.txt
+/.bender/

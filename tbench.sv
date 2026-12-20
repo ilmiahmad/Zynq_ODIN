@@ -162,10 +162,10 @@ module tbench (
 
         $display("----- Starting verification of programmed SNN parameters");
 
-        assert(snn_0.spi_slave_0.SPI_GATE_ACTIVITY          ==  1'b1                       ) else $fatal(0, "SPI_GATE_ACTIVITY parameter not correct.");
-        assert(snn_0.spi_slave_0.SPI_OPEN_LOOP              == `SPI_OPEN_LOOP              ) else $fatal(0, "SPI_OPEN_LOOP parameter not correct.");
-        assert(snn_0.spi_slave_0.SPI_AER_SRC_CTRL_nNEUR     == `SPI_AER_SRC_CTRL_nNEUR     ) else $fatal(0, "SPI_AER_SRC_CTRL_nNEUR parameter not correct.");
-        assert(snn_0.spi_slave_0.SPI_MAX_NEUR               == `SPI_MAX_NEUR               ) else $fatal(0, "SPI_MAX_NEUR parameter not correct.");
+        assert(snn_0.spi_slave_0.SPI_GATE_ACTIVITY          ==  1'b1                       ) else $fatal(1, "SPI_GATE_ACTIVITY parameter not correct.");
+        assert(snn_0.spi_slave_0.SPI_OPEN_LOOP              == `SPI_OPEN_LOOP              ) else $fatal(1, "SPI_OPEN_LOOP parameter not correct.");
+        assert(snn_0.spi_slave_0.SPI_AER_SRC_CTRL_nNEUR     == `SPI_AER_SRC_CTRL_nNEUR     ) else $fatal(1, "SPI_AER_SRC_CTRL_nNEUR parameter not correct.");
+        assert(snn_0.spi_slave_0.SPI_MAX_NEUR               == `SPI_MAX_NEUR               ) else $fatal(1, "SPI_MAX_NEUR parameter not correct.");
         
         $display("----- Ending verification of programmed SNN parameters, no error found!");
         
@@ -207,8 +207,8 @@ module tbench (
                     neur_data       = neuron_pattern >> (j<<3);
                     addr_temp[15:8] = j;
                     addr_temp[7:0]  = i;    // Each single neuron
-                    spi_read (.addr({1'b1,1'b0,2'b01,addr_temp[15:0]}), .data(spi_read_data), .MISO(MISO), .MOSI(MOSI), .SCK(SCK)); 
-                    assert(spi_read_data == {12'b0,neur_data[7:0]}) else $fatal(0, "Byte %d of neuron %d not written/read correctly.", j, i);
+                    spi_read (.addr({1'b1,1'b0,2'b01,addr_temp[15:0]}), .data(spi_read_data), .MOSI(MOSI), .SCK(SCK));
+                    assert(spi_read_data == {12'b0,neur_data[7:0]}) else $fatal(1, "Byte %d of neuron %d not written/read correctly.", j, i);
                 end
                 if(!(i%10))
                     $display("verifying neurons... (i=%0d/256)", i);
@@ -251,8 +251,8 @@ module tbench (
                     syn_data        = synapse_pattern >> (j<<3);
                     addr_temp[15:13] = j;    // Each single byte in a 32-bit word
                     addr_temp[12:0 ] = i;    // Programmed address by address
-                    spi_read (.addr({1'b1,1'b0,2'b10,addr_temp[15:0]}), .data(spi_read_data), .MISO(MISO), .MOSI(MOSI), .SCK(SCK)); 
-                    assert(spi_read_data == {12'b0,syn_data[7:0]}) else $fatal(0, "Byte %d of address %d not written/read correctly.", j, i);
+                    spi_read (.addr({1'b1,1'b0,2'b10,addr_temp[15:0]}), .data(spi_read_data), .MOSI(MOSI), .SCK(SCK));
+                    assert(spi_read_data == {12'b0,syn_data[7:0]}) else $fatal(1, "Byte %d of address %d not written/read correctly.", j, i);
                 end
                 if(!(i%500))
                     $display("verifying synapses... (i=%0d/8192)", i);
@@ -269,7 +269,7 @@ module tbench (
         if (`DO_FULL_CHECK) begin
         
             fork
-                auto_ack(.req(AEROUT_REQ), .ack(AEROUT_ACK), .addr(AEROUT_ADDR), .neur(aer_neur_spk), .verbose(auto_ack_verbose));
+                auto_ack(.ack(AEROUT_ACK), .neur(aer_neur_spk), .verbose(auto_ack_verbose));
             join_none
         
             // Initializing all neurons to zero
@@ -381,7 +381,7 @@ module tbench (
 	                        param_thr       = (!phase) ? $signed( 12'd2047) : $signed( 12'd2000);
 	                        mem_init        = (!phase) ? $signed( 12'd2046) : $signed( 12'd0);
 	                    end
-	                    default : $fatal("Error in neuron configuration"); 
+                        default : $fatal(1, "Error in neuron configuration");
 	                endcase 
 	                
 	                neuron_pattern = {1'b0, param_leak_str, param_thr, mem_init};
@@ -417,7 +417,7 @@ module tbench (
                     if (!phase) begin
 
                     	for (j=0; j<2050; j=j+1) begin
-                    		aer_send (.addr_in({1'b0,1'b1,8'hFF}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Time reference event (global)
+                            aer_send (.addr_in({1'b0,1'b1,8'hFF}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Time reference event (global)
                             wait_ns(2000);
 
                             for (n=0; n<256; n++)
@@ -430,14 +430,14 @@ module tbench (
                          * Here, all neurons but number 0 should be at a membrane potential of 0
                          */
                         for (j=0; j<16; j=j+1)
-                            assert ($signed(vcore[target_neurons[j]]) == (((target_neurons[j] > 0) && (target_neurons[j] < `SPI_MAX_NEUR)) ? $signed(12'd0) : $signed(12'd2046))) else $fatal(0, "Issue in open-loop experiments: membrane potential of neuron %d not correct after leakage",target_neurons[j]);
+                            assert ($signed(vcore[target_neurons[j]]) == (((target_neurons[j] > 0) && (target_neurons[j] < `SPI_MAX_NEUR)) ? $signed(12'd0) : $signed(12'd2046))) else $fatal(1, "Issue in open-loop experiments: membrane potential of neuron %d not correct after leakage",target_neurons[j]);
 
 
                     end else begin
 
                     	for (j=0; j<16; j=j+1)
     	                	for (k=0; k<10; k=k+1) begin
-    	                		aer_send (.addr_in({1'b0,1'b0,input_neurons[j][7:0]}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Neuron events
+                                aer_send (.addr_in({1'b0,1'b0,input_neurons[j][7:0]}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Neuron events
                                 wait_ns(2000);
                     
                                 for (n=0; n<256; n++)
@@ -451,11 +451,11 @@ module tbench (
                 		 */
                         for (j=0; j<16; j=j+1)
                             if ((target_neurons[j] > 27) && (target_neurons[j] < `SPI_MAX_NEUR))
-                                assert ($signed(vcore[target_neurons[j]]) == $signed(-12'd80)) else $fatal(0, "Issue in open-loop experiments: membrane potential of neuron %d not correct after stimulation",target_neurons[j]);
+                                assert ($signed(vcore[target_neurons[j]]) == $signed(-12'd80)) else $fatal(1, "Issue in open-loop experiments: membrane potential of neuron %d not correct after stimulation",target_neurons[j]);
 
 
                         for (j=0; j<100; j=j+1) begin
-                            aer_send (.addr_in({1'b0,1'b1,8'hFF}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Time reference event (global)
+                            aer_send (.addr_in({1'b0,1'b1,8'hFF}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Time reference event (global)
                             wait_ns(2000);
 
                             for (n=0; n<256; n++)
@@ -468,12 +468,12 @@ module tbench (
                          * Here, all mem pots should be back to 0
                          */
                         for (j=0; j<16; j=j+1)
-                            assert ($signed(vcore[target_neurons[j]]) == $signed(12'd0)) else $fatal(0, "Issue in open-loop experiments: membrane potential of neuron %d not correct after leakage",target_neurons[j]);
+                            assert ($signed(vcore[target_neurons[j]]) == $signed(12'd0)) else $fatal(1, "Issue in open-loop experiments: membrane potential of neuron %d not correct after leakage",target_neurons[j]);
 
                         fork
                             // Thread 1
                         	for (k=0; k<300; k=k+1) begin
-                        		aer_send (.addr_in({1'b0,1'b0,input_neurons[7][7:0]}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Neuron events
+                                aer_send (.addr_in({1'b0,1'b0,input_neurons[7][7:0]}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Neuron events
                                 wait_ns(2000);
 
                                 for (n=0; n<256; n++)
@@ -485,7 +485,7 @@ module tbench (
                              * Here, neuron 194 (with the highest membrane potential among enabled neurons) should fire. Neuron 248, 250 or 255 should be disabled.
                              */
                             while (aer_neur_spk != 8'd194) begin
-                                assert ((aer_neur_spk != 8'd248) && (aer_neur_spk != 8'd250) && (aer_neur_spk != 8'd255)) else $fatal(0, "Issue in open-loop experiments: neurons 248, 250 or 255 should be disabled.");
+                                assert ((aer_neur_spk != 8'd248) && (aer_neur_spk != 8'd250) && (aer_neur_spk != 8'd255)) else $fatal(1, "Issue in open-loop experiments: neurons 248, 250 or 255 should be disabled.");
                                 wait_ns(1);
                             end
                         join
@@ -511,26 +511,26 @@ module tbench (
                         //Start monitoring output spikes in the console
                         auto_ack_verbose = 1'b1;
 
-                        aer_send (.addr_in({1'b1,1'b0,{4'h5,4'd3}}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Virtual value-5 event to neuron 3
-                        aer_send (.addr_in({1'b1,1'b0,{4'h5,4'd3}}), .addr_out(AERIN_ADDR), .ack(AERIN_ACK), .req(AERIN_REQ)); //Virtual value-5 event to neuron 3
+                        aer_send (.addr_in({1'b1,1'b0,{4'h5,4'd3}}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Virtual value-5 event to neuron 3
+                        aer_send (.addr_in({1'b1,1'b0,{4'h5,4'd3}}), .addr_out(AERIN_ADDR), .req(AERIN_REQ)); //Virtual value-5 event to neuron 3
                         /*
                          * Here, the correct output firing sequence is 3,0,1,0.
                          */
                         while (!AEROUT_REQ) wait_ns(1);
-                        assert (AEROUT_ADDR == 8'd3) else $fatal(0, "Issue in closed-loop experiments: first spike of the output sequence is not correct, received %d", AEROUT_ADDR);
+                        assert (AEROUT_ADDR == 8'd3) else $fatal(1, "Issue in closed-loop experiments: first spike of the output sequence is not correct, received %d", AEROUT_ADDR);
                         while ( AEROUT_REQ) wait_ns(1);
                         while (!AEROUT_REQ) wait_ns(1);
-                        assert (AEROUT_ADDR == 8'd0) else $fatal(0, "Issue in closed-loop experiments: second spike of the output sequence is not correct, received %d", AEROUT_ADDR);
+                        assert (AEROUT_ADDR == 8'd0) else $fatal(1, "Issue in closed-loop experiments: second spike of the output sequence is not correct, received %d", AEROUT_ADDR);
                         while ( AEROUT_REQ) wait_ns(1);
                         while (!AEROUT_REQ) wait_ns(1);
-                        assert (AEROUT_ADDR == 8'd1) else $fatal(0, "Issue in closed-loop experiments: third spike of the output sequence is not correct, received %d", AEROUT_ADDR);
+                        assert (AEROUT_ADDR == 8'd1) else $fatal(1, "Issue in closed-loop experiments: third spike of the output sequence is not correct, received %d", AEROUT_ADDR);
                         while ( AEROUT_REQ) wait_ns(1);
                         while (!AEROUT_REQ) wait_ns(1);
-                        assert (AEROUT_ADDR == 8'd0) else $fatal(0, "Issue in closed-loop experiments: fourth spike of the output sequence is not correct, received %d", AEROUT_ADDR);
+                        assert (AEROUT_ADDR == 8'd0) else $fatal(1, "Issue in closed-loop experiments: fourth spike of the output sequence is not correct, received %d", AEROUT_ADDR);
                         while ( AEROUT_REQ) wait_ns(1);
                         time_window_check = 0;
                         while (time_window_check < 10000) begin
-                            assert (!AEROUT_REQ) else $fatal(0, "There should not be more than 4 output spikes in the closed-loop experiments, received %d", AEROUT_ADDR);
+                            assert (!AEROUT_REQ) else $fatal(1, "There should not be more than 4 output spikes in the closed-loop experiments, received %d", AEROUT_ADDR);
                             wait_ns(1);
                             time_window_check += 1;
                         end
@@ -608,14 +608,13 @@ module tbench (
     task automatic aer_send (
         input  logic [`M+1:0] addr_in,
         ref    logic [`M+1:0] addr_out,
-        ref    logic          ack,
         ref    logic          req
     );
-        while (ack) wait_ns(1);
+        while (AERIN_ACK) wait_ns(1);
         addr_out = addr_in;
         wait_ns(5);
         req = 1'b1;
-        while (!ack) wait_ns(1);
+        while (!AERIN_ACK) wait_ns(1);
         wait_ns(5);
         req = 1'b0;
 	endtask
@@ -626,21 +625,19 @@ module tbench (
 	***************************/
 
     task automatic auto_ack (
-        ref    logic       req,
         ref    logic       ack,
-        ref    logic [7:0] addr,
         ref    logic [7:0] neur,
         ref    logic       verbose
     );
     
         forever begin
-            while (~req) wait_ns(1);
+            while (~AEROUT_REQ) wait_ns(1);
             wait_ns(100);
-            neur = addr;
+            neur = AEROUT_ADDR;
             if (verbose)
                 $display("----- NEURON OUTPUT SPIKE (FROM AER): Event from neuron %d", neur);
             ack = 1'b1;
-            while (req) wait_ns(1);
+            while (AEROUT_REQ) wait_ns(1);
             wait_ns(100);
             ack = 1'b0;
         end
@@ -685,7 +682,6 @@ module tbench (
     task automatic spi_read (
         input  logic [19:0] addr,
         output logic [19:0] data,
-        ref    logic        MISO,
         ref    logic        MOSI,
         ref    logic        SCK
     );

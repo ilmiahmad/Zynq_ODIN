@@ -51,7 +51,7 @@ module lif_neuron (
     assign event_syn  =  syn_event  & ~time_ref;
 
     assign spike_out       = ~state_core_next_i[11] & (state_core_next_i >= param_thr);
-    assign state_core_next =  spike_out ? 8'd0 : state_core_next_i;
+    assign state_core_next =  spike_out ? 12'd0 : state_core_next_i;
 
     assign syn_weight_ext  = syn_weight[3] ? {8'hFF,syn_weight} : {8'h00,syn_weight};
 
