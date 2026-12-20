@@ -1,0 +1,20 @@
+workload,input_words,output_words,reps,mean_us,p50_us,p95_us,events_s,payload_MB_s
+load_synapses,8192,0,1000,99.899,95.551,107.531,0.00,328.011
+load_neurons,256,0,1000,26.714,26.390,27.860,0.00,38.332
+save_neurons,0,256,1000,33.842,33.401,35.040,0.00,30.259
+direct,1,1,1000,26.528,26.531,27.281,37696.59,0.302
+direct,8192,8192,500,456.627,451.694,476.275,17940230.46,143.522
+row256,1,1,1000,26.459,26.490,27.190,37794.87,0.302
+row256,256,256,500,904.984,906.300,909.219,282878.00,2.263
+row256,8192,8192,100,28320.794,28314.843,28352.333,289257.43,2.314
+# idle samples=61 watts=3.3154 events/s=0.0
+# row samples=61 watts=3.4654 events/s=287628.4
+# idle samples=61 watts=3.3051 events/s=0.0
+# row samples=61 watts=3.4643 events/s=287631.7
+# idle samples=61 watts=3.3089 events/s=0.0
+# row samples=61 watts=3.4708 events/s=287752.0
+# idle_W=3.3098 active_W=3.4668 delta_W=0.1570
+closed_loop,2,4,1000,26.119,26.320,26.681,76571.35,0.919
+Neuron readback PASS
+Open loop: 194 PASS
+Closed loop: 3 0 1 0 PASS

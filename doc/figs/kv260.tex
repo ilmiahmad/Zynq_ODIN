@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage[paperwidth=19cm,paperheight=13cm,margin=0pt]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\pagestyle{empty}
+\definecolor{ink}{HTML}{172F48}
+\definecolor{sea}{HTML}{006B67}
+\definecolor{rust}{HTML}{A3421B}
+\definecolor{cloud}{HTML}{EDF3F8}
+\begin{document}
+\noindent\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},
+  every node/.style={font=\sffamily\small,text=ink},
+  block/.style={draw=ink!55,fill=white,rounded corners=3pt,line width=.7pt,
+                minimum height=1.12cm,minimum width=#1,align=center},
+  flow/.style={line width=1pt,draw=sea,-{Latex[length=2.2mm]}},
+  both/.style={flow,{Latex[length=2.2mm]}-{Latex[length=2.2mm]}},
+  ctrl/.style={flow,draw=ink,dashed},
+  label/.style={font=\sffamily\footnotesize,fill=white,inner sep=2pt},
+  group/.style={anchor=west,font=\sffamily\bfseries\footnotesize}]
+\fill[ink,rounded corners=5pt] (.3,-.3) rectangle (18.7,-2.3);
+\node[group,text=white] at (.55,-.72) {PROCESSING SYSTEM};
+\node[align=center,text=white] (cpu) at (3.5,-1.58) {\textbf{Cortex-A53 / Ubuntu}\\\texttt{/dev/odin} driver};
+\node[align=center,text=white] (ddr) at (15.55,-1.58) {\textbf{DDR4 / coherent buffer}\\32 KiB input + 32 KiB output};
+\draw[both,white] (cpu) -- node[above,text=white] {CPU copies} (ddr);
+\fill[cloud,rounded corners=5pt] (.3,-3.26) rectangle (18.7,-12.7);
+\node[font=\sffamily\bfseries\footnotesize] at (9.5,-3.65) {PROGRAMMABLE LOGIC \quad / \quad 150 MHz};
+\node[block=4.8cm] (reg) at (3.5,-4.98) {\textbf{AXI4-Lite registers}\\\texttt{0xA0000000} / 64 KiB};
+\node[block=4.8cm] (seq) at (9.5,-4.98) {\textbf{Job sequencer}\\Load, execute, store};
+\node[block=4.8cm] (dma) at (15.55,-4.98) {\textbf{PULP iDMA}\\AXI read/write backend};
+\draw[ctrl] (3.5,-2.3) -- node[label,pos=.24] {HPM0\_FPD / 32-bit control} (reg.north);
+\draw[both] (15.55,-2.3) -- node[label,pos=.24] {HP0\_FPD / 128-bit data} (dma.north);
+\draw[ctrl] (reg) -- (seq);
+\draw[ctrl] (seq) -- (dma);
+\node[block=4.8cm] (sp) at (15.55,-7.07) {\textbf{Local scratchpad}\\$4\times32$ KiB; one bank pair used};
+\node[block=4.8cm] (port) at (9.5,-7.07) {\textbf{Word pack / unpack}\\32-bit events and results};
+\draw[both] (dma) -- (sp);
+\draw[both] (port) -- node[label,above=1pt] {256 b} (sp);
+\draw[ctrl] (seq) -- (port);
+\node[block=4.8cm] (ram) at (3.5,-7.07) {\textbf{State and weight RAM}\\256 + 8192 words of 32 bits};
+\draw[both] (ram) -- (port);
+\draw[ctrl] (reg) -- (ram);
+\node[block=4.8cm] (in) at (9.5,-9.05) {\textbf{Event FIFO}\\16 commands};
+\node[block=4.8cm] (out) at (15.55,-9.05) {\textbf{Spike FIFO}\\16 neuron IDs};
+\node[block=4.8cm] (fb) at (3.5,-9.05) {\textbf{Feedback FIFO}\\128 source IDs};
+\node[block=16.85cm,fill=sea,draw=sea,text=white] (lif) at (9.52,-10.98) {\textbf{Event scheduler and one time-multiplexed LIF datapath}\\256 neurons $\cdot$ 12-bit membrane state $\cdot$ signed 4-bit weights};
+\draw[flow] (port) -- (in);
+\draw[flow] (in.south) -- (9.5,-10.41);
+\draw[flow] (15.55,-10.41) -- (out.south);
+\draw[flow] (out.west) -- (12.52,-9.05) -- (12.52,-8.02) -| (11.45,-7.64);
+\draw[both] (ram.west) -- (.72,-7.07) |- (lif.west);
+\draw[flow,draw=rust] (2,-10.41) -- (2,-9.62);
+\draw[flow,draw=rust] (5,-9.62) -- (5,-10.41);
+\draw[ctrl] (1.2,-12.12) -- ++(.9,0) node[right] {Control};
+\draw[flow] (5.3,-12.12) -- ++(.9,0) node[right] {Data};
+\draw[flow,draw=rust] (9.2,-12.12) -- ++(.9,0) node[right] {Closed-loop feedback};
+\end{tikzpicture}\null
+\end{document}

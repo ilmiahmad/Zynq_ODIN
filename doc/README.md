@@ -1,4 +1,6 @@
-# The tinyODIN Low-Cost Digital Spiking Neural Network (SNN) Processor Documentation
+# Original tinyODIN reference
+
+This document describes the standalone `tinyODIN.v` design and its SPI and AER testbench. The KV260 build keeps the LIF arithmetic but replaces these interfaces and the controller. For the deployed hardware, see the [KV260 architecture and ABI](../fpga/README.md), [TikZ diagram](figs/kv260.pdf) and [measured results](kv260-results.md).
 
 > Copyright (C) 2019-2022, Université catholique de Louvain (UCLouvain, Belgium), University of Zürich (UZH, Switzerland), Katholieke Universiteit Leuven (KU Leuven, Belgium), and Delft University of Technology (TU Delft, Netherlands)
 
@@ -47,13 +49,13 @@ tinyODIN emulates the crossbar architecture shown in Fig. 1, where each neuron i
 |:--:|
 | *Fig. 2 - (a) tinyODIN block diagram with main verilog files, adapted from \[[Frenkel, 2019](#7-citing-tinyodin)\]. (b) Full verilog file tree, illustrating dependencies between the different modules.* |
 
-An overview of the tinyODIN SNN processor block diagram is shown in Fig. 2(a), illustrating the time-multiplexed 256-neuron 64k-synapse crossbar architecture implementation. The individual states and parameters of the neurons and synapses are respectively stored in [1-kB and 32-kB single-port synchronous memories](#31-memory-organization), currently included in the HDL code as a behavioral description (see [Section 5](#6-implementation-tips) for details). Time multiplexing of the neuron and synapse update logic is handled by the controller, while internal and external events from the input AER bus are handled by the scheduler. An SPI bus allows configuring the control registers and accessing the individual neuron and synapse states. The verilog files corresponding to the main blocks are highlighted in orange in Fig. 2(a), while the detailed verilog file tree available in the [src folder](../src/) is shown in Fig. 2(b). Further details regarding the architecture and time-multiplexed operation of tinyODIN can be found in the associated [*Trans. on BioCAS* paper](#7-citing-tinyodin).
+An overview of the tinyODIN SNN processor block diagram is shown in Fig. 2(a), illustrating the time-multiplexed 256-neuron 64k-synapse crossbar architecture implementation. The individual states and parameters of the neurons and synapses are respectively stored in [1-kB and 32-kB single-port synchronous memories](#31-memory-organization), currently included in the HDL code as a behavioral description (see [Section 5](#6-implementation-tips) for details). Time multiplexing of the neuron and synapse update logic is handled by the controller, while internal and external events from the input AER bus are handled by the scheduler. An SPI bus allows configuring the control registers and accessing the individual neuron and synapse states. The verilog files corresponding to the main blocks are highlighted in orange in Fig. 2(a), while the detailed verilog file tree available in the [repository root](../) is shown in Fig. 2(b). Further details regarding the architecture and time-multiplexed operation of tinyODIN can be found in the associated [*Trans. on BioCAS* paper](#7-citing-tinyodin).
 
 
 
 ## 2. Interfaces and commands
 
-Beyond reset and clock inputs, the top-level file [tinyODIN.v](../src/tinyODIN.v) contains three main interfaces: the SPI bus ([Section 2.1](#21-spi-bus)) and the input and output AER buses ([Section 2.2](#22-address-event-representation-aer-buses)).
+Beyond reset and clock inputs, the top-level file [tinyODIN.v](../tinyODIN.v) contains three main interfaces: the SPI bus ([Section 2.1](#21-spi-bus)) and the input and output AER buses ([Section 2.2](#22-address-event-representation-aer-buses)).
 
 
 ### 2.1. SPI bus
@@ -181,7 +183,7 @@ Configuration registers can be written through the SPI bus (no readback operatio
 
 ## 5. Testbench
 
-A simple testbench file demonstrating online learning is provided (see [tbench.sv](../src/tbench.sv)). It contains a few routines to write, read, and verify the contents of the neuron and synapse memories via SPI, as well as system-level checks for the open- and closed-loop configurations, as defined by *SPI\_OPEN\_LOOP*.
+A standalone testbench for memory programming and event processing is provided (see [tbench.sv](../tbench.sv)). It contains a few routines to write, read, and verify the contents of the neuron and synapse memories via SPI, as well as system-level checks for the open- and closed-loop configurations, as defined by *SPI\_OPEN\_LOOP*.
 
 
 
@@ -189,7 +191,7 @@ A simple testbench file demonstrating online learning is provided (see [tbench.s
 
 When implementing tinyODIN or adapting it for a particular application, care should be taken with the following points:
 
-* The provided verilog code can directly be simulated with behavioral simulation. For implementation, the behavioral descriptions of the neuron and synapse single-port synchronous SRAMs (in [neuron\_core.v](../src/neuron_core.v) and in [synaptic\_core.v](../src/synaptic_core.v), respectively) need to be replaced with SRAM macros. Block RAM (BRAM) instances can be used for FPGA implementations.
+* The provided verilog code can directly be simulated with behavioral simulation. For implementation, the behavioral descriptions of the neuron and synapse single-port synchronous SRAMs (in [neuron\_core.v](../neuron_core.v) and in [synaptic\_core.v](../synaptic_core.v), respectively) need to be replaced with SRAM macros. Block RAM (BRAM) instances can be used for FPGA implementations.
 
 * The different verilog modules contain as parameters N and M, where N represents the number of neurons in the crossbar array and M is log2(N). These parameters help rescaling tinyODIN to different crossbar dimensions (e.g., see [here](https://arxiv.org/pdf/1904.08513.pdf) the example of MorphIC, our second neuromorphic processor with 512 neurons per core), however the datapath is not entirely generic in N and M and further adaptations are needed if the crossbar dimensions are changed.
 

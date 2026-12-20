@@ -2,6 +2,17 @@
 
 `rtl/files.f` selects the native design. `fpga/kv260_accel.v` exposes one AXI4-Lite slave to HPM0_FPD via SmartConnect. PL0 at 100 MHz feeds a 12/8 MMCM for a target of 150 MHz. All event queues, registers and memory use this clock. The FPGA build reuses `lif_neuron.v` but not the original controller, SPI, AER or scheduler. A single PULP iDMA rw_axi backend connects through an AXI register slice and SmartConnect to 128-bit HP0_FPD. Only the low 2 GiB of DDR is mapped.
 
+![KV260 processing system, iDMA, scratchpad, three event queues and LIF core](../doc/figs/kv260.png)
+
+[Measured results](../doc/kv260-results.md) | [Diagram PDF](../doc/figs/kv260.pdf) | [TikZ source](../doc/figs/kv260.tex)
+
+## How a batch runs
+
+1. The [driver](../software/driver/odin.c) copies input into coherent memory and submits a job through [the AXI register file](../rtl/odin_axi.sv). The diagram shows logical interfaces; SmartConnect adapts the PS ports.
+2. The [sequencer](../rtl/odin_dma.sv) asks [PULP iDMA](../rtl/dma/idma_wrapper.sv) to read DDR. The scratchpad contains four 32 KiB banks. ODIN selects bank 0 of each input/output pair. One 256-bit vector holds eight 32-bit words.
+3. The [core](../rtl/odin_core.sv) takes one command, fetches state and weights, then commits one target per two cycles. Direct commands address a single neuron. Row commands visit targets from zero through the configured maximum. In closed loop, each spike becomes a new row source as well as an output.
+4. The sequencer drains the spike FIFO while it feeds commands. Once execution and feedback finish, iDMA writes packed spikes to DDR. The driver returns the actual number of spike IDs. Load and snapshot jobs use the RAM path instead of the event queues.
+
 ## Register ABI v3
 
 Base `0xA0000000`, size 64 KiB. Use aligned 32-bit accesses. Memory writes support byte strobes. Old 4 KiB images are incompatible.
@@ -41,18 +52,36 @@ Linux uses `ODIN_SUBMIT` on `/dev/odin`, not UIO. Only the kernel programs the D
 make setup-idma  # Bender 0.32.0 checkout, not update; pinned PULP iDMA v0.7.4
 make lint idma-smoke  # Verilator 5; includes the real backend and stalled DDR model
 make test  # also runs the original standalone reference in XSim
-make runtime CROSS_COMPILE=aarch64-linux-gnu-
+make runtime perf CROSS_COMPILE=aarch64-linux-gnu-
 make overlay  # dtc on PATH
 ```
 
-`build/idma.f` contains local paths generated from the Bender lock. The pinned AXI revision may cause an untagged commit warning. For future Vivado 2025.2 builds use `make validate`, `make route` and `make bit` after architecture review. Check HP0 and HPM0 mappings, clocks, timing, utilization, CDC and DRC before packaging. Do not reuse pre-DMA bitstreams.
+`build/idma.f` contains local paths generated from the Bender lock. The pinned AXI revision may cause an untagged commit warning. With Vivado 2025.2 on PATH, run `make validate` to check the block design. `make bit` runs synthesis through routing and exports separate `odin.bit` and `odin.xsa` files. Use `make route` instead to stop before export. Check HP0 and HPM0 mappings, clocks, timing, utilization, CDC and DRC before packaging. Do not reuse pre-DMA bitstreams.
+
+For configfs deployment, package the selected run on the host, then transfer the archive to the board. Replace `bit_TIMESTAMP` with the run directory printed by Vivado.
+
+```sh
+make package BIT=build/kv260/bit_TIMESTAMP/odin.bit
+tar -czf build/linux/odin-kv260-v3.tar.gz Makefile software/driver software/runtime build/linux/odin
+```
+
+To regenerate the diagram with pdfLaTeX, TikZ, geometry and Poppler, run these commands from the repository root. Two passes resolve the page coordinates.
+
+```sh
+mkdir -p build/figs
+for pass in 1 2; do
+    pdflatex -halt-on-error -output-directory=build/figs doc/figs/kv260.tex || exit 1
+done
+cp build/figs/kv260.pdf doc/figs/
+pdftoppm -singlefile -scale-to 2000 -png doc/figs/kv260.pdf doc/figs/kv260
+```
 
 ## Kria Ubuntu bring-up
 
 Verified on KV260 revB with Ubuntu 22.04.5, kernel `5.15.0-1080-xilinx-zynqmp` and the configfs overlay path. With the previous accelerator unloaded, run the following on the board from the extracted bundle. Use an unused firmware filename and overlay directory. Do not combine this with xmutil loading.
 
 ```sh
-make driver runtime
+make driver runtime perf
 sudo install -m 644 build/linux/odin/odin.bit.bin /lib/firmware/odin.bit.bin
 sudo mkdir /sys/kernel/config/device-tree/overlays/odin
 sudo tee /sys/kernel/config/device-tree/overlays/odin/dtbo <build/linux/odin/odin.dtbo >/dev/null
@@ -60,7 +89,7 @@ sudo insmod build/driver/odin.ko
 sudo build/linux/bench
 ```
 
-After clients exit and DMA is idle, unload with `sudo rmmod odin` followed by `sudo rmdir /sys/kernel/config/device-tree/overlays/odin`. The kernel warned about potential overlay property leaks on removal. Avoid repeated hot swaps.
+For throughput, latency and INA260 sampling, follow the [board benchmark procedure](../doc/kv260-results.md#repeat-on-a-board). After clients exit and DMA is idle, unload with `sudo rmmod odin` followed by `sudo rmdir /sys/kernel/config/device-tree/overlays/odin`. The kernel warned about potential overlay property leaks on removal. Avoid repeated hot swaps.
 
 ### Alternative xmutil flow (unverified)
 
